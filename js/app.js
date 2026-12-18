@@ -87,6 +87,19 @@
     return `<div class="field" data-field="${o.name}"><label for="${id}">${esc(o.label)}${unit}</label>${input}<p class="err" id="${id}-err" role="alert"></p></div>`;
   }
 
+  // Di HP hanya MOBILE_ROWS catatan terbaru yang tampil; sisanya lewat tombol "Lihat semua".
+  const MOBILE_ROWS = 7;
+  const showAllHTML = (n) => (n > MOBILE_ROWS ? `<button type="button" class="btn small showall">Lihat semua (${n})</button>` : '');
+  function wireShowAll() {
+    const btn = main.querySelector('.showall'); if (!btn) return;
+    const wrap = main.querySelector('.table-wrap.collapsed, .table-wrap.expanded');
+    const n = btn.textContent.match(/\d+/)[0];
+    btn.onclick = () => {
+      const open = wrap.classList.toggle('expanded'); wrap.classList.toggle('collapsed', !open);
+      btn.textContent = open ? 'Tampilkan 7 terbaru saja' : `Lihat semua (${n})`;
+    };
+  }
+
   const num = (n, d) => L.fmtNum(n, d);
   const auto = (n, d) => L.fmtAuto(n, d == null ? 1 : d);
 
@@ -317,8 +330,8 @@
     const ed = editingDate && state.weighins.find((w) => w.date === editingDate);
     const val = (k) => (ed ? (k === 'date' ? ed.date : String(ed[k]).replace('.', ',')) : k === 'date' ? today : '');
     const fields = L.WEIGHIN_FIELDS.map((f) => fieldHTML({ id: 'w-' + f.key, name: f.key, label: f.label, unit: f.unit, example: f.example, value: val(f.key) })).join('');
-    const rows = state.weighins.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).map((w) => `<tr><td>${esc(L.fmtDate(w.date))}</td>${L.WEIGHIN_FIELDS.map((f) => `<td>${esc(auto(w[f.key], 1))}</td>`).join('')}
-      <td><button class="btn small" data-edit="${w.date}">Ubah</button> <button class="btn small danger" data-del="${w.date}">Hapus</button></td></tr>`).join('');
+    const rows = state.weighins.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).map((w, i) => `<tr${i >= MOBILE_ROWS ? ' class="extra"' : ''}><td>${esc(L.fmtDate(w.date))}</td>${L.WEIGHIN_FIELDS.map((f) => `<td data-label="${esc(f.label)}">${esc(auto(w[f.key], 1))}</td>`).join('')}
+      <td class="cell-actions"><button class="btn small" data-edit="${w.date}">Ubah</button> <button class="btn small danger" data-del="${w.date}">Hapus</button></td></tr>`).join('');
     main.innerHTML = `<section class="card"><h2>${ed ? 'Ubah hasil timbang' : 'Catat hasil timbang'}</h2>
       <p class="muted">Salin angka dari struk. Urutan kolom sama dengan di struk. Desimal boleh pakai koma atau titik.</p>
       <form id="wform" novalidate>
@@ -326,7 +339,8 @@
         <p class="form-err" role="alert"></p>
         <div class="actions"><button class="btn primary" type="submit">Simpan hasil timbang</button>${ed ? '<button class="btn" type="button" id="wcancel">Batal ubah</button>' : ''}</div>
       </form></section>
-      <section class="card"><h2>Riwayat timbang</h2>${rows ? `<div class="table-wrap"><table><thead><tr><th>Tanggal</th>${L.WEIGHIN_FIELDS.map((f) => `<th>${esc(f.label)}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Belum ada hasil timbang.</p>'}</section>`;
+      <section class="card"><h2>Riwayat timbang</h2>${rows ? `<div class="table-wrap collapsed"><table><thead><tr><th>Tanggal</th>${L.WEIGHIN_FIELDS.map((f) => `<th>${esc(f.label)}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>${showAllHTML(state.weighins.length)}` : '<p class="muted">Belum ada hasil timbang.</p>'}</section>`;
+    wireShowAll();
     const form = $('#wform');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -354,9 +368,9 @@
   // ================= HARIAN =================
   function renderHarian() {
     const today = L.todayISO();
-    const rows = state.daily.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 21).map((d) => `<tr><td>${esc(L.fmtDate(d.date))}</td><td>${d.protein == null ? '–' : esc(auto(d.protein, 1))}</td><td>${d.kcalIn == null ? '–' : num(d.kcalIn, 0)}</td><td>${d.kcalOut == null ? '–' : num(d.kcalOut, 0)}</td>
-      <td>${d.kcalIn != null && d.kcalOut != null ? esc(L.fmtSigned(d.kcalIn - d.kcalOut, 0)) : '–'}</td>
-      <td><button class="btn small" data-edit="${d.date}">Ubah</button> <button class="btn small danger" data-del="${d.date}">Hapus</button></td></tr>`).join('');
+    const rows = state.daily.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 21).map((d, i) => `<tr${i >= MOBILE_ROWS ? ' class="extra"' : ''}><td>${esc(L.fmtDate(d.date))}</td><td data-label="Protein (g)">${d.protein == null ? '–' : esc(auto(d.protein, 1))}</td><td data-label="Masuk (kkal)">${d.kcalIn == null ? '–' : num(d.kcalIn, 0)}</td><td data-label="Keluar (kkal)">${d.kcalOut == null ? '–' : num(d.kcalOut, 0)}</td>
+      <td data-label="Selisih">${d.kcalIn != null && d.kcalOut != null ? esc(L.fmtSigned(d.kcalIn - d.kcalOut, 0)) : '–'}</td>
+      <td class="cell-actions"><button class="btn small" data-edit="${d.date}">Ubah</button> <button class="btn small danger" data-del="${d.date}">Hapus</button></td></tr>`).join('');
     main.innerHTML = `<section class="card"><h2>Catat harian</h2>
       <p class="muted">Kalori keluar diketik dari jam tangan atau perkiraan sendiri. Boleh diisi sebagian dulu dan dilengkapi nanti: pilih tanggal yang sama lalu simpan lagi.</p>
       <form id="dform" novalidate>
@@ -365,7 +379,8 @@
         <p class="muted" id="d-hint"></p><p class="form-err" role="alert"></p>
         <div class="actions"><button class="btn primary" type="submit">Simpan catatan harian</button></div>
       </form></section>
-      <section class="card"><h2>Catatan terbaru</h2>${rows ? `<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Protein (g)</th><th>Masuk (kkal)</th><th>Keluar (kkal)</th><th>Selisih</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Belum ada catatan harian.</p>'}</section>`;
+      <section class="card"><h2>Catatan terbaru</h2>${rows ? `<div class="table-wrap collapsed"><table><thead><tr><th>Tanggal</th><th>Protein (g)</th><th>Masuk (kkal)</th><th>Keluar (kkal)</th><th>Selisih</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${showAllHTML(Math.min(state.daily.length, 21))}` : '<p class="muted">Belum ada catatan harian.</p>'}</section>`;
+    wireShowAll();
     const form = $('#dform');
     const fill = (date) => {
       const e = state.daily.find((d) => d.date === date);

@@ -120,3 +120,19 @@ dialog ul{padding-left:1.1rem}
 .noscript{padding:1rem;text-align:center}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 @media (min-width:721px){body{padding-bottom:2rem} #toast{bottom:24px}}
+
+/* Di HP: tiap baris tabel menjadi kartu kecil, tombol Ubah/Hapus selalu terlihat */
+.showall{display:none}
+@media (max-width:720px){
+  .table-wrap{overflow:visible}
+  table,thead,tbody,tr,td{display:block;white-space:normal}
+  thead{display:none}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:.15rem .9rem;border:1px solid var(--line);border-radius:12px;padding:.6rem .75rem;margin-bottom:.6rem}
+  td{display:flex;justify-content:space-between;gap:.5rem;border:0;padding:.1rem 0;text-align:left}
+  td::before{content:attr(data-label);color:var(--muted);font-size:.8rem}
+  td:first-child{grid-column:1/-1;font-weight:700}
+  td:first-child::before,td.cell-actions::before{content:none}
+  td.cell-actions{grid-column:1/-1;justify-content:flex-start;gap:.5rem;padding-top:.4rem}
+  .collapsed tr.extra{display:none}
+  .showall{display:inline-block}
+}
